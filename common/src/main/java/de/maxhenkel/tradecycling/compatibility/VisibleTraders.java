@@ -22,8 +22,6 @@ public class VisibleTraders {
     @Nullable
     private static MethodHandle requestOffers;
     @Nullable
-    private static MethodHandle sendMerchantOffers;
-    @Nullable
     private static MethodHandle setLockedTradeData;
     @Nullable
     private static MethodHandle lockedTradeDataConstructor;
@@ -53,20 +51,6 @@ public class VisibleTraders {
         } catch (Throwable e) {
             TradeCyclingMod.LOGGER.error("Failed to request offers", e);
             requestOffers = null;
-        }
-    }
-
-    public static boolean sendTrades(ServerPlayer player, Merchant merchant, int containerId, MerchantOffers merchantOffers, int level, int villagerXp, boolean showProgressBar, boolean canRestock) {
-        if (sendMerchantOffers == null) {
-            return false;
-        }
-        try {
-            sendMerchantOffers.invoke(player, merchant, containerId, merchantOffers, level, villagerXp, showProgressBar, canRestock);
-            return true;
-        } catch (Throwable e) {
-            TradeCyclingMod.LOGGER.error("Failed to send visible traders offers", e);
-            sendMerchantOffers = null;
-            return false;
         }
     }
 
@@ -104,7 +88,6 @@ public class VisibleTraders {
         }
         regenerateTrades = getRegenerateMethod();
         requestOffers = requestOffersMethod();
-        sendMerchantOffers = sendMerchantOffersMethod();
         lockedTradeDataConstructor = lockedTradeDataConstructor();
         setLockedTradeData = setLockedTradeDataMethod();
     }
@@ -137,29 +120,6 @@ public class VisibleTraders {
             return MethodHandles.lookup().unreflect(requestOffers);
         } catch (Throwable e) {
             TradeCyclingMod.LOGGER.error("Failed to initialize visible traders integration", e);
-            return null;
-        }
-    }
-
-    private static MethodHandle sendMerchantOffersMethod() {
-        try {
-            Method sendMerchantOffers = Arrays.stream(ServerPlayer.class.getDeclaredMethods())
-                    .filter(method -> method.getName().contains("visibleTraders")
-                            && method.getName().contains("MerchantOffers")
-                            && method.getParameterCount() == 7
-                            && Merchant.class.isAssignableFrom(method.getParameterTypes()[0])
-                            && method.getParameterTypes()[1] == int.class
-                            && MerchantOffers.class.isAssignableFrom(method.getParameterTypes()[2])
-                            && method.getParameterTypes()[3] == int.class
-                            && method.getParameterTypes()[4] == int.class
-                            && method.getParameterTypes()[5] == boolean.class
-                            && method.getParameterTypes()[6] == boolean.class)
-                    .findFirst()
-                    .orElseThrow(() -> new RuntimeException("Could not find visible traders sendMerchantOffers method"));
-            sendMerchantOffers.setAccessible(true);
-            return MethodHandles.lookup().unreflect(sendMerchantOffers);
-        } catch (Throwable e) {
-            TradeCyclingMod.LOGGER.error("Failed to initialize visible traders offer sender", e);
             return null;
         }
     }

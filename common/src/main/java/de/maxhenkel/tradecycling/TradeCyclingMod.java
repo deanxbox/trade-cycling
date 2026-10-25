@@ -475,11 +475,9 @@ public abstract class TradeCyclingMod {
 
     private static void sendOffers(ServerPlayer player, int containerId, Villager villager) {
         MerchantOffers offers = VisibleTraders.getOffers(villager);
-        boolean sentVisibleTradersOffers = VisibleTraders.sendTrades(player, villager, containerId, offers, VisibleTraders.getLevel(villager), villager.getVillagerXp(), villager.showProgressBar(), villager.canRestock());
-        if (sentVisibleTradersOffers) {
-            return;
-        }
         player.sendMerchantOffers(containerId, offers, VisibleTraders.getLevel(villager), villager.getVillagerXp(), villager.showProgressBar(), villager.canRestock());
+        // Visible Traders only hooks Merchant#openTradingScreen, so resend its locked-trade payload ourselves
+        VisibleTraders.requestOffers(villager, player);
     }
 
     private enum BatchStatus {
