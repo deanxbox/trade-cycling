@@ -29,13 +29,12 @@ public class AutoTradeCommand {
     }
 
     public static void registerCommands(CommandDispatcher<FabricClientCommandSource> dispatcher,
-                                        CommandBuildContext registryAccess) {
-        registerCommand(dispatcher, registryAccess, "clientautotrade");
-        registerCommand(dispatcher, registryAccess, "autotradeclient");
+                                        CommandBuildContext context) {
+        registerCommand(dispatcher, "clientautotrade");
+        registerCommand(dispatcher, "autotradeclient");
     }
 
     private static void registerCommand(CommandDispatcher<FabricClientCommandSource> dispatcher,
-                                        CommandBuildContext registryAccess,
                                         String name) {
         dispatcher.register(literal(name)
                 .executes(ctx -> sendOverview(ctx.getSource()))
@@ -57,23 +56,20 @@ public class AutoTradeCommand {
                                 .suggests((context, builder) -> suggestItems(builder))
                                 .executes(ctx -> addItemTarget(
                                         ctx.getSource(),
-                                        registryAccess,
                                         getResourceId(ctx, "item_id").toString(),
                                         Integer.MAX_VALUE
                                 ))
                                 .then(argument("max_emeralds", IntegerArgumentType.integer(1))
                                         .executes(ctx -> addItemTarget(
                                                 ctx.getSource(),
-                                                registryAccess,
                                                 getResourceId(ctx, "item_id").toString(),
                                                 IntegerArgumentType.getInteger(ctx, "max_emeralds")
                                         )))))
                 .then(literal("enchant")
                         .then(argument("enchant_id", IdentifierArgument.id())
-                                .suggests((context, builder) -> suggestEnchantments(registryAccess, builder))
+                                .suggests((context, builder) -> suggestEnchantments(context.getSource().getLevel().registryAccess(), builder))
                                 .executes(ctx -> addEnchantTarget(
                                         ctx.getSource(),
-                                        registryAccess,
                                         getResourceId(ctx, "enchant_id").toString(),
                                         1,
                                         Integer.MAX_VALUE
@@ -81,7 +77,6 @@ public class AutoTradeCommand {
                                 .then(argument("min_level", IntegerArgumentType.integer(1))
                                         .executes(ctx -> addEnchantTarget(
                                                 ctx.getSource(),
-                                                registryAccess,
                                                 getResourceId(ctx, "enchant_id").toString(),
                                                 IntegerArgumentType.getInteger(ctx, "min_level"),
                                                 Integer.MAX_VALUE
@@ -89,15 +84,14 @@ public class AutoTradeCommand {
                                         .then(argument("max_emeralds", IntegerArgumentType.integer(1))
                                                 .executes(ctx -> addEnchantTarget(
                                                         ctx.getSource(),
-                                                        registryAccess,
                                                         getResourceId(ctx, "enchant_id").toString(),
                                                         IntegerArgumentType.getInteger(ctx, "min_level"),
                                                         IntegerArgumentType.getInteger(ctx, "max_emeralds")
                                                 )))))));
     }
 
-    private static int addItemTarget(FabricClientCommandSource src, CommandBuildContext registryAccess, String rawItem, int maxEmeralds) {
-        Item item = resolveItem(registryAccess, rawItem);
+    private static int addItemTarget(FabricClientCommandSource src, String rawItem, int maxEmeralds) {
+        Item item = resolveItem(src.getLevel().registryAccess(), rawItem);
         if (item == null) {
             src.sendFeedback(Component.literal("Unknown item: " + rawItem));
             return 0;
@@ -113,8 +107,8 @@ public class AutoTradeCommand {
         return 1;
     }
 
-    private static int addEnchantTarget(FabricClientCommandSource src, CommandBuildContext registryAccess, String rawEnchant, int minLevel, int maxEmeralds) {
-        ResourceKey<Enchantment> enchantmentKey = resolveEnchantmentKey(registryAccess, rawEnchant);
+    private static int addEnchantTarget(FabricClientCommandSource src, String rawEnchant, int minLevel, int maxEmeralds) {
+        ResourceKey<Enchantment> enchantmentKey = resolveEnchantmentKey(src.getLevel().registryAccess(), rawEnchant);
         if (enchantmentKey == null) {
             src.sendFeedback(Component.literal("Unknown enchantment: " + rawEnchant));
             return 0;
@@ -130,7 +124,7 @@ public class AutoTradeCommand {
         return 1;
     }
 
-    private static Item resolveItem(CommandBuildContext registryAccess, String rawItem) {
+    private static Item resolveItem(HolderLookup.Provider registryAccess, String rawItem) {
         HolderLookup.RegistryLookup<Item> itemRegistry = registryAccess.lookupOrThrow(Registries.ITEM);
         Identifier parsed = parseId(rawItem);
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, parsed);
@@ -148,7 +142,7 @@ public class AutoTradeCommand {
                 .orElse(null);
     }
 
-    private static ResourceKey<Enchantment> resolveEnchantmentKey(CommandBuildContext registryAccess, String rawEnchant) {
+    private static ResourceKey<Enchantment> resolveEnchantmentKey(HolderLookup.Provider registryAccess, String rawEnchant) {
         HolderLookup.RegistryLookup<Enchantment> enchantRegistry = registryAccess.lookupOrThrow(Registries.ENCHANTMENT);
         Identifier parsed = parseId(rawEnchant);
         ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT, parsed);
@@ -224,7 +218,7 @@ public class AutoTradeCommand {
         return builder.buildFuture();
     }
 
-    private static CompletableFuture<Suggestions> suggestEnchantments(CommandBuildContext registryAccess, SuggestionsBuilder builder) {
+    private static CompletableFuture<Suggestions> suggestEnchantments(HolderLookup.Provider registryAccess, SuggestionsBuilder builder) {
         String remaining = builder.getRemainingLowerCase();
         registryAccess.lookupOrThrow(Registries.ENCHANTMENT).listElements()
                 .map(reference -> AutoTradeHandler.keyToIdString(reference.key()))

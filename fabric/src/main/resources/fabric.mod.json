@@ -40,6 +40,6 @@
   },
   "suggests": {
     "visibletraders": ">=2.2.0",
-    "modmenu": ">=18.0.0-beta.1"
+    "modmenu": ">=22.0.0-rc.1"
   }
 }

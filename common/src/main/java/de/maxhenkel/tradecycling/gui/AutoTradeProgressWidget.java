@@ -16,7 +16,7 @@ public class AutoTradeProgressWidget extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics) {
         TradeCyclingClientMod clientMod = TradeCyclingClientMod.INSTANCE;
         if (clientMod == null || !clientMod.hasServerAutoCycleProgress()) {
             return;

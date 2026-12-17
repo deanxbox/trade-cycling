@@ -1,6 +1,5 @@
 package de.maxhenkel.tradecycling;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import de.maxhenkel.configbuilder.ConfigBuilder;
 import de.maxhenkel.tradecycling.config.FabricTradeCyclingServerConfig;
@@ -17,7 +16,9 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
@@ -59,7 +60,7 @@ public class FabricTradeCyclingMod extends TradeCyclingMod implements ModInitial
     private static void registerServerAutoTradeCommand(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher, String name) {
         dispatcher.register(
                 Commands.literal(name)
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("reload")
                                 .executes(context -> {
                                     reloadServerConfig();
@@ -67,29 +68,29 @@ public class FabricTradeCyclingMod extends TradeCyclingMod implements ModInitial
                                     return 1;
                                 }))
                         .then(Commands.literal("maxattempts")
-                                .then(Commands.argument("attempts", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("attempts", IntegerArgument.integer(1))
                                         .executes(FabricTradeCyclingMod::setServerAutoCycleMaxAttemptsCommand)))
                         .then(Commands.literal("maxtrades")
-                                .then(Commands.argument("attempts", IntegerArgumentType.integer(1))
+                                .then(Commands.argument("attempts", IntegerArgument.integer(1))
                                         .executes(FabricTradeCyclingMod::setServerAutoCycleMaxAttemptsCommand)))
                         .then(Commands.literal("batchtime")
-                                .then(Commands.argument("milliseconds", IntegerArgumentType.integer(1, 50))
+                                .then(Commands.argument("milliseconds", IntegerArgument.integer(1, 50))
                                         .executes(FabricTradeCyclingMod::setServerAutoCycleBatchTimeCommand)))
                         .then(Commands.literal("batchdelay")
-                                .then(Commands.argument("milliseconds", IntegerArgumentType.integer(0, 100))
+                                .then(Commands.argument("milliseconds", IntegerArgument.integer(0, 100))
                                         .executes(FabricTradeCyclingMod::setServerAutoCycleBatchDelayCommand)))
         );
     }
 
     private static int setServerAutoCycleMaxAttemptsCommand(CommandContext<CommandSourceStack> context) {
-        int attempts = IntegerArgumentType.getInteger(context, "attempts");
+        int attempts = IntegerArgument.getInteger(context, "attempts");
         setServerAutoCycleMaxAttempts(attempts);
         context.getSource().sendSuccess(() -> Component.literal(formatServerConfigMessage("Trade Cycling server autotrade max attempts updated")), true);
         return attempts;
     }
 
     private static int setServerAutoCycleBatchTimeCommand(CommandContext<CommandSourceStack> context) {
-        int milliseconds = IntegerArgumentType.getInteger(context, "milliseconds");
+        int milliseconds = IntegerArgument.getInteger(context, "milliseconds");
         if (serverConfig == null) {
             reloadServerConfig();
         }
@@ -99,7 +100,7 @@ public class FabricTradeCyclingMod extends TradeCyclingMod implements ModInitial
     }
 
     private static int setServerAutoCycleBatchDelayCommand(CommandContext<CommandSourceStack> context) {
-        int milliseconds = IntegerArgumentType.getInteger(context, "milliseconds");
+        int milliseconds = IntegerArgument.getInteger(context, "milliseconds");
         if (serverConfig == null) {
             reloadServerConfig();
         }

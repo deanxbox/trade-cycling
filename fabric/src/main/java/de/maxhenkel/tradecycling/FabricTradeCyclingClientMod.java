@@ -23,6 +23,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.trading.MerchantOffers;
@@ -242,7 +243,7 @@ public class FabricTradeCyclingClientMod extends TradeCyclingClientMod implement
     private ServerAutoCycleRequestPacket createServerAutoCycleRequest() {
         List<ServerAutoCycleRequestPacket.ItemTarget> itemTargets = new ArrayList<>();
         for (AutoTradeHandler.ItemTarget target : AutoTradeHandler.getItemTargets()) {
-            itemTargets.add(new ServerAutoCycleRequestPacket.ItemTarget(BuiltInRegistries.ITEM.getKey(target.item), target.maxEmeralds, target.tradeSide, target.cheapest));
+            itemTargets.add(new ServerAutoCycleRequestPacket.ItemTarget(BuiltInRegistries.ITEM.getKey(target.item), target.maxEmeralds, target.tradeSide, target.cheapest, target.potion));
         }
 
         List<ServerAutoCycleRequestPacket.EnchantTarget> enchantTargets = new ArrayList<>();
@@ -269,7 +270,7 @@ public class FabricTradeCyclingClientMod extends TradeCyclingClientMod implement
 
         if (packet.matched()) {
             AutoTradeHandler.markMatched();
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1F, 1F));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.EXPERIENCE_ORB_PICKUP), 1F, 1F));
         } else {
             AutoTradeHandler.stop();
         }
@@ -339,7 +340,7 @@ public class FabricTradeCyclingClientMod extends TradeCyclingClientMod implement
             autoCycleState = AutoCycleState.IDLE;
             offerRefreshTimeout = 0;
             notifyStatus(matchSummary.completionMessage() + formatTryCount(completedCycles) + formatStats(completedCycles));
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1F, 1F));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.EXPERIENCE_ORB_PICKUP), 1F, 1F));
             return true;
         }
 

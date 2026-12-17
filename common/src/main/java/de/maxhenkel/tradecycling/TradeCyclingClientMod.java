@@ -165,7 +165,7 @@ public abstract class TradeCyclingClientMod {
 
             if (currentScreen == null || currentScreen instanceof MerchantScreen) {
                 mc.gui.setScreen(new AutoTradeConfigScreen());
-                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
             }
             return;
         }
@@ -192,7 +192,7 @@ public abstract class TradeCyclingClientMod {
             startAutoCycle(screen);
         }
 
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }
 
     public void onCycleKeyPressed(KeyEvent keyEvent, int action) {

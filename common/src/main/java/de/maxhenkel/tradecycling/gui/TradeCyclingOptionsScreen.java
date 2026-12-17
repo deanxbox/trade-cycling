@@ -89,7 +89,7 @@ public class TradeCyclingOptionsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
         int left = getPanelLeft();
         int top = getPanelTop();
         int right = left + PANEL_WIDTH;
@@ -100,7 +100,7 @@ public class TradeCyclingOptionsScreen extends Screen {
         guiGraphics.verticalLine(left, top, top + PANEL_HEIGHT - 1, PANEL_BORDER);
         guiGraphics.verticalLine(right - 1, top, top + PANEL_HEIGHT - 1, PANEL_BORDER);
 
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+        super.extractRenderState(guiGraphics);
 
         int contentLeft = left + 20;
         guiGraphics.centeredText(font, title, left + PANEL_WIDTH / 2, top + 10, LABEL_COLOR);

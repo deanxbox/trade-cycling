@@ -405,7 +405,7 @@ public abstract class TradeCyclingMod {
         List<AutoTradeHandler.ItemTarget> targets = new ArrayList<>();
         for (ServerAutoCycleRequestPacket.ItemTarget target : packet.itemTargets()) {
             Optional<Item> item = BuiltInRegistries.ITEM.getOptional(target.itemId());
-            item.ifPresent(value -> targets.add(new AutoTradeHandler.ItemTarget(value, sanitizeMaxEmeralds(target.maxEmeralds()), target.tradeSide(), target.cheapest())));
+            item.ifPresent(value -> targets.add(new AutoTradeHandler.ItemTarget(value, sanitizeMaxEmeralds(target.maxEmeralds()), target.tradeSide(), target.cheapest(), target.potion())));
         }
         return targets;
     }

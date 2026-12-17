@@ -2,17 +2,19 @@ package de.maxhenkel.tradecycling.net;
 
 import de.maxhenkel.tradecycling.AutoTradeHandler;
 import de.maxhenkel.tradecycling.TradeCyclingMod;
+import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.alchemy.Potion;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public record ServerAutoCycleRequestPacket(boolean matchAny, int maxCycles, boolean sendResultToServer, List<ItemTarget> itemTargets, List<EnchantTarget> enchantTargets) implements CustomPacketPayload {
 
-    public static final Type<ServerAutoCycleRequestPacket> SERVER_AUTOCYCLE_REQUEST = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(TradeCyclingMod.MODID, "server_autocycle_request_v4"));
+    public static final Type<ServerAutoCycleRequestPacket> SERVER_AUTOCYCLE_REQUEST = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(TradeCyclingMod.MODID, "server_autocycle_request_v5"));
     public static final int MAX_TARGETS = 64;
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ServerAutoCycleRequestPacket> CODEC = new StreamCodec<>() {
@@ -54,6 +56,10 @@ public record ServerAutoCycleRequestPacket(boolean matchAny, int maxCycles, bool
             buf.writeVarInt(target.maxEmeralds());
             buf.writeVarInt(target.tradeSide().ordinal());
             buf.writeBoolean(target.cheapest());
+            buf.writeBoolean(target.potion() != null);
+            if (target.potion() != null) {
+                Potion.STREAM_CODEC.encode(buf, target.potion());
+            }
         }
     }
 
@@ -61,7 +67,8 @@ public record ServerAutoCycleRequestPacket(boolean matchAny, int maxCycles, bool
         int size = Math.min(buf.readVarInt(), MAX_TARGETS);
         List<ItemTarget> targets = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
-            targets.add(new ItemTarget(Identifier.parse(buf.readUtf(256)), buf.readVarInt(), readTradeSide(buf), buf.readBoolean()));
+            targets.add(new ItemTarget(Identifier.parse(buf.readUtf(256)), buf.readVarInt(), readTradeSide(buf), buf.readBoolean(),
+                    buf.readBoolean() ? Potion.STREAM_CODEC.decode(buf) : null));
         }
         return targets;
     }
@@ -95,7 +102,7 @@ public record ServerAutoCycleRequestPacket(boolean matchAny, int maxCycles, bool
         return targets;
     }
 
-    public record ItemTarget(Identifier itemId, int maxEmeralds, AutoTradeHandler.ItemTradeSide tradeSide, boolean cheapest) {
+    public record ItemTarget(Identifier itemId, int maxEmeralds, AutoTradeHandler.ItemTradeSide tradeSide, boolean cheapest, Holder<Potion> potion) {
     }
 
     public record EnchantTarget(Identifier enchantId, int minLevel, int maxEmeralds, boolean cheapest) {

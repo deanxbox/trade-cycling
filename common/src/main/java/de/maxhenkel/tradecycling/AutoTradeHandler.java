@@ -7,6 +7,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -26,6 +28,7 @@ public class AutoTradeHandler {
 
     public static class ItemTarget {
         public final Item item;
+        public final Holder<Potion> potion;
         public final int maxEmeralds;
         public final ItemTradeSide tradeSide;
         public final boolean cheapest;
@@ -39,7 +42,12 @@ public class AutoTradeHandler {
         }
 
         public ItemTarget(Item item, int maxEmeralds, ItemTradeSide tradeSide, boolean cheapest) {
+            this(item, maxEmeralds, tradeSide, cheapest, null);
+        }
+
+        public ItemTarget(Item item, int maxEmeralds, ItemTradeSide tradeSide, boolean cheapest, Holder<Potion> potion) {
             this.item = item;
+            this.potion = potion;
             this.maxEmeralds = maxEmeralds;
             this.tradeSide = tradeSide == null ? ItemTradeSide.TRADED : tradeSide;
             this.cheapest = cheapest;
@@ -328,6 +336,9 @@ public class AutoTradeHandler {
             int matchedCount = 0;
             for (int itemIndex : indexes) {
                 ItemTarget itemTarget = itemTargets.get(itemIndex);
+                if (itemTarget.potion != null && !stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).is(itemTarget.potion)) {
+                    continue;
+                }
                 boolean alreadyMatched = itemOfferIndexes[itemIndex] >= 0;
                 if (alreadyMatched && !(itemTarget.cheapest && emeraldCost < itemEmeraldCosts[itemIndex])) {
                     continue;
@@ -429,10 +440,14 @@ public class AutoTradeHandler {
     }
 
     public static void replaceItemTarget(int index, Item item, int maxEmeralds, ItemTradeSide tradeSide, boolean cheapest) {
+        replaceItemTarget(index, item, maxEmeralds, tradeSide, cheapest, null);
+    }
+
+    public static void replaceItemTarget(int index, Item item, int maxEmeralds, ItemTradeSide tradeSide, boolean cheapest, Holder<Potion> potion) {
         if (index < 0 || index >= ITEM_TARGETS.size() || item == Items.AIR) {
             return;
         }
-        ITEM_TARGETS.set(index, new ItemTarget(item, sanitizeMaxEmeralds(maxEmeralds), tradeSide, cheapest));
+        ITEM_TARGETS.set(index, new ItemTarget(item, sanitizeMaxEmeralds(maxEmeralds), tradeSide, cheapest, potion));
         resetMatchState();
     }
 
@@ -473,11 +488,15 @@ public class AutoTradeHandler {
     }
 
     public static void start(Item item, int maxEmeralds, ItemTradeSide tradeSide, boolean cheapest) {
+        start(item, maxEmeralds, tradeSide, cheapest, null);
+    }
+
+    public static void start(Item item, int maxEmeralds, ItemTradeSide tradeSide, boolean cheapest, Holder<Potion> potion) {
         if (item == Items.AIR) {
             stop();
             return;
         }
-        ITEM_TARGETS.add(new ItemTarget(item, sanitizeMaxEmeralds(maxEmeralds), tradeSide, cheapest));
+        ITEM_TARGETS.add(new ItemTarget(item, sanitizeMaxEmeralds(maxEmeralds), tradeSide, cheapest, potion));
         resetMatchState();
     }
 
@@ -612,8 +631,13 @@ public class AutoTradeHandler {
         return String.join(" | ", parts);
     }
 
+    public static String itemTargetId(Item item, Holder<Potion> potion) {
+        String id = BuiltInRegistries.ITEM.getKey(item).toString();
+        return potion == null ? id : id + " [" + BuiltInRegistries.POTION.getKey(potion.value()) + "]";
+    }
+
     private static String describeItemTarget(ItemTarget target) {
-        String id = BuiltInRegistries.ITEM.getKey(target.item).toString();
+        String id = itemTargetId(target.item, target.potion);
         String description = (target.tradeSide == ItemTradeSide.TRADING ? "trading " : "traded ") + id + (target.cheapest ? " (cheapest)" : "");
         if (target.maxEmeralds == Integer.MAX_VALUE) {
             return description;

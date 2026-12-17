@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -29,17 +29,17 @@ public class AutoTradeConfigButton extends AbstractButton {
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+    public void extractContents(GuiGraphicsExtractor guiGraphics) {
         if (isHovered) {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, CONFIG_BUTTON, getX(), getY(), 0, 14, WIDTH, HEIGHT, 32, 32);
+            guiGraphics.blit(GuiPipeline.TEXTURED, CONFIG_BUTTON, getX(), getY(), 0, 14, WIDTH, HEIGHT, 32, 32);
             guiGraphics.setTooltipForNextFrame(
                     Minecraft.getInstance().font,
                     Collections.singletonList(Component.translatable("tooltip.trade_cycling.autotrade_config").getVisualOrderText()),
-                    mouseX,
-                    mouseY
+                    guiGraphics.mouseX(),
+                    guiGraphics.mouseY()
             );
         } else {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, CONFIG_BUTTON, getX(), getY(), 0, 0, WIDTH, HEIGHT, 32, 32);
+            guiGraphics.blit(GuiPipeline.TEXTURED, CONFIG_BUTTON, getX(), getY(), 0, 0, WIDTH, HEIGHT, 32, 32);
         }
     }
 

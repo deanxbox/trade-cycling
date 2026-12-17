@@ -7,10 +7,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -19,6 +19,8 @@ import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 import java.util.ArrayList;
@@ -216,7 +218,7 @@ public class AutoTradeConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
         int left = getPanelLeft();
         int top = getPanelTop();
         int right = left + PANEL_WIDTH;
@@ -232,7 +234,7 @@ public class AutoTradeConfigScreen extends Screen {
         drawSectionBox(guiGraphics, contentLeft, top + 242, CONTENT_WIDTH, 84);
         drawSectionBox(guiGraphics, contentLeft, top + 344, CONTENT_WIDTH, 90);
 
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+        super.extractRenderState(guiGraphics);
 
         drawCentered(guiGraphics, title, left + PANEL_WIDTH / 2, top + 10);
         drawCentered(guiGraphics, Component.translatable("gui.trade_cycling.match_mode"), contentLeft + 71, top + 26);
@@ -265,7 +267,7 @@ public class AutoTradeConfigScreen extends Screen {
             guiGraphics.text(font, Component.literal(targetRows.size() + (targetRows.size() == 1 ? " target" : " targets")), contentLeft + 350, top + 332, 0xB0B0B0);
         }
 
-        extractTargetRows(guiGraphics, contentLeft, top, mouseX, mouseY);
+        extractTargetRows(guiGraphics, contentLeft, top, guiGraphics.mouseX(), guiGraphics.mouseY());
     }
 
     @Override
@@ -398,9 +400,9 @@ public class AutoTradeConfigScreen extends Screen {
 
         int maxCost = parseOptionalCost(itemCostBox.getValue());
         if (editingItemIndex >= 0) {
-            AutoTradeHandler.replaceItemTarget(editingItemIndex, option.item, maxCost, selectedItemTradeSide, false);
+            AutoTradeHandler.replaceItemTarget(editingItemIndex, option.item, maxCost, selectedItemTradeSide, false, option.potion);
         } else {
-            AutoTradeHandler.start(option.item, maxCost, selectedItemTradeSide, false);
+            AutoTradeHandler.start(option.item, maxCost, selectedItemTradeSide, false, option.potion);
         }
 
         clearItemEditor();
@@ -470,7 +472,7 @@ public class AutoTradeConfigScreen extends Screen {
             selectedItem = null;
         }
 
-        refreshSuggestionButtons(itemSuggestionButtons, filteredItems, itemSuggestionScroll, selectedItem == null ? null : selectedItem.id.toString());
+        refreshSuggestionButtons(itemSuggestionButtons, filteredItems, itemSuggestionScroll, selectedItem == null ? null : selectedItem.displayId());
     }
 
     private void refreshEnchantmentSuggestions() {
@@ -498,7 +500,7 @@ public class AutoTradeConfigScreen extends Screen {
             Button button = buttons.get(i);
             int optionIndex = scroll + i;
             if (optionIndex >= options.size()) {
-                button.visible = false;
+                button.setVisible(false);
                 button.active = false;
                 button.setMessage(Component.empty());
                 continue;
@@ -510,7 +512,7 @@ public class AutoTradeConfigScreen extends Screen {
                 label = "> " + label;
             }
 
-            button.visible = true;
+            button.setVisible(true);
             button.active = true;
             button.setMessage(Component.literal(font.plainSubstrByWidth(label, button.getWidth() - 10)));
         }
@@ -522,7 +524,7 @@ public class AutoTradeConfigScreen extends Screen {
             return;
         }
         selectedItem = filteredItems.get(optionIndex);
-        itemSearchBox.setValue(selectedItem.id.toString());
+        itemSearchBox.setValue(selectedItem.displayId());
         refreshItemSuggestions();
     }
 
@@ -545,7 +547,8 @@ public class AutoTradeConfigScreen extends Screen {
         for (int i = 0; i < AutoTradeHandler.getItemTargets().size(); i++) {
             final int index = i;
             AutoTradeHandler.ItemTarget target = AutoTradeHandler.getItemTargets().get(i);
-            ItemStack icon = new ItemStack(target.item);
+            String id = AutoTradeHandler.itemTargetId(target.item, target.potion);
+            ItemStack icon = target.potion == null ? new ItemStack(target.item) : PotionContents.createItemStack(target.item, target.potion);
             List<Chip> chips = new ArrayList<>();
             chips.add(new Chip(Component.translatable(target.tradeSide == AutoTradeHandler.ItemTradeSide.TRADING ? "gui.trade_cycling.item_side.trading" : "gui.trade_cycling.item_side.traded").getString(), 0xFF6FA8DC));
             if (target.maxEmeralds != Integer.MAX_VALUE) {
@@ -553,8 +556,8 @@ public class AutoTradeConfigScreen extends Screen {
             }
             targetRows.add(new TargetRow(
                     icon,
-                    icon.getHoverName().getString(),
-                    BuiltInRegistries.ITEM.getKey(target.item).toString(),
+                    target.potion == null ? icon.getHoverName().getString() : id.replace("minecraft:", ""),
+                    id,
                     chips,
                     () -> beginEditItem(index),
                     () -> {
@@ -613,19 +616,19 @@ public class AutoTradeConfigScreen extends Screen {
 
             int targetIndex = targetScroll + i;
             if (targetIndex >= targetRows.size()) {
-                labelButton.visible = false;
-                editButton.visible = false;
-                removeButton.visible = false;
+                labelButton.setVisible(false);
+                editButton.setVisible(false);
+                removeButton.setVisible(false);
                 continue;
             }
 
             TargetRow row = targetRows.get(targetIndex);
-            labelButton.visible = true;
+            labelButton.setVisible(true);
             labelButton.active = true;
             labelButton.setMessage(Component.empty());
-            editButton.visible = true;
+            editButton.setVisible(true);
             editButton.active = true;
-            removeButton.visible = true;
+            removeButton.setVisible(true);
             removeButton.active = true;
         }
     }
@@ -652,9 +655,9 @@ public class AutoTradeConfigScreen extends Screen {
         }
         AutoTradeHandler.ItemTarget target = AutoTradeHandler.getItemTargets().get(index);
         editingItemIndex = index;
-        selectedItem = findItemOption(target.item);
+        selectedItem = findItemOption(target);
         selectedItemTradeSide = target.tradeSide;
-        itemSearchBox.setValue(BuiltInRegistries.ITEM.getKey(target.item).toString());
+        itemSearchBox.setValue(AutoTradeHandler.itemTargetId(target.item, target.potion));
         itemCostBox.setValue(target.maxEmeralds == Integer.MAX_VALUE ? "" : Integer.toString(target.maxEmeralds));
         updateItemTradeSideButton();
         refreshItemSubmitButton();
@@ -682,7 +685,7 @@ public class AutoTradeConfigScreen extends Screen {
         }
         String value = normalize(itemSearchBox.getValue());
         for (ItemOption option : allItems) {
-            if (option.id.toString().equals(value)) {
+            if (option.displayId().equals(value)) {
                 return option;
             }
         }
@@ -714,9 +717,9 @@ public class AutoTradeConfigScreen extends Screen {
         updateEnchantLevelButton();
     }
 
-    private ItemOption findItemOption(Item item) {
+    private ItemOption findItemOption(AutoTradeHandler.ItemTarget target) {
         for (ItemOption option : allItems) {
-            if (option.item == item) {
+            if (option.item == target.item && option.potion == target.potion) {
                 return option;
             }
         }
@@ -887,17 +890,19 @@ public class AutoTradeConfigScreen extends Screen {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 
-    private List<ItemOption> loadItems() {
+    private static List<ItemOption> loadItems() {
         List<ItemOption> options = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
             if (item == Items.AIR) {
                 continue;
             }
-            Identifier id = BuiltInRegistries.ITEM.getKey(item);
-            String displayName = new ItemStack(item).getHoverName().getString();
-            options.add(new ItemOption(item, id, displayName));
+            options.add(new ItemOption(item, null, new ItemStack(item)));
+            if (item == Items.TIPPED_ARROW || item == Items.POTION || item == Items.SPLASH_POTION || item == Items.LINGERING_POTION) {
+                BuiltInRegistries.POTION.listElements().forEach(potion ->
+                        options.add(new ItemOption(item, potion, PotionContents.createItemStack(item, potion))));
+            }
         }
-        options.sort(Comparator.comparing(option -> option.id.toString()));
+        options.sort(Comparator.comparing(ItemOption::displayId));
         return options;
     }
 
@@ -927,27 +932,14 @@ public class AutoTradeConfigScreen extends Screen {
         String displayId();
     }
 
-    private static class ItemOption implements SuggestionOption {
-        private final Item item;
-        private final Identifier id;
-        private final String displayName;
-
-        private ItemOption(Item item, Identifier id, String displayName) {
-            this.item = item;
-            this.id = id;
-            this.displayName = displayName;
+    private record ItemOption(Item item, Holder<Potion> potion, String displayId, String displayName) implements SuggestionOption {
+        private ItemOption(Item item, Holder<Potion> potion, ItemStack stack) {
+            this(item, potion, AutoTradeHandler.itemTargetId(item, potion), stack.getHoverName().getString().toLowerCase(Locale.ROOT));
         }
 
         private boolean matches(String filter) {
-            return filter.isEmpty()
-                    || id.toString().contains(filter)
-                    || id.getPath().contains(filter)
-                    || displayName.toLowerCase(Locale.ROOT).contains(filter);
-        }
-
-        @Override
-        public String displayId() {
-            return id.toString();
+            return displayId.contains(filter) || displayName.contains(filter)
+                    || (item == Items.TIPPED_ARROW && filter.startsWith("tipped ") && displayName.contains(filter.substring(7)));
         }
     }
 
